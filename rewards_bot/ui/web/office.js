@@ -198,7 +198,9 @@ const Office = (() => {
   const TAG_DX = 0.6, TAG_DY = 0.4;                   // bảng tên nằm dưới ghế / robot của chính bàn đó
   const SEAT_Z = 5.5;                                 // độ cao mặt ghế (px)
   const SPEED = 2.4;                                  // ô / giây (khoảng 34 px màn hình / giây như bản cũ)
-  const FPS = 30, IDLE_FPS = 6;                       // có gì chuyển động / tất cả đang nghỉ
+  // có gì chuyển động / tất cả đang nghỉ; Linux (html.lite, WebKitGTK vẽ canvas bằng CPU) chạy thưa hơn
+  const lite = () => document.documentElement.classList.contains("lite");
+  const fps = () => (lite() ? 15 : 30), idleFps = () => (lite() ? 2 : 6);
   const BODY = ["#6c9cf0", "#f07a8e", "#8fcf6a", "#e9b45f", "#b096f0", "#5fc9e8", "#f09a5f", "#7fd6b5"];
   const tr = (s) => (typeof I18N !== "undefined" && I18N.lang === "en" && I18N.tr(s)) || s;
   let cv = null, g = null, layer = null, stage = null, inner = null, wall = null, addBtn = null;
@@ -1127,7 +1129,7 @@ const Office = (() => {
     }
     drawFx(dt);
     drawLayer(now);
-    const delay = busy(now) ? Math.max(0, 1000 / FPS - (performance.now() - ts)) : 1000 / IDLE_FPS;
+    const delay = busy(now) ? Math.max(0, 1000 / fps() - (performance.now() - ts)) : 1000 / idleFps();
     tmo = setTimeout(() => { tmo = 0; if (visible && !raf) raf = requestAnimationFrame(frame); }, delay);
   }
   function wake() {  // trạng thái vừa đổi: vẽ ngay, không chờ hết nhịp nghỉ

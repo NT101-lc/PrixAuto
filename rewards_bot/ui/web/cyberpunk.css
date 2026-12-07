@@ -530,6 +530,9 @@ html[lang="en"][data-skin="cyberpunk"] .hero .card-body::before { content: "EDDI
   pointer-events: none;
 }
 
+/* Linux (WebKitGTK): như prefers-reduced-motion cho các animation lặp vô hạn (xem html.lite trong style.css) */
+html.lite[data-skin="cyberpunk"] .brand-logo, html.lite[data-skin="cyberpunk"] .logbox::after { animation: none; }
+
 @media (prefers-reduced-motion: reduce) {
   [data-skin="cyberpunk"] .hero-figure .num, [data-skin="cyberpunk"] .brand-logo, [data-skin="cyberpunk"] .logbox::after { animation: none; }
   [data-skin="cyberpunk"] .btn-primary::after { transition: none; }

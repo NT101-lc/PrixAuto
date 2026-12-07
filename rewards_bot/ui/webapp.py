@@ -224,7 +224,8 @@ class Api:
 
     # ------------------------------------------------------------ thông tin app, thư mục nhật ký
     def _app_info(self) -> dict:
-        return {"name": APP_NAME, "version": __version__, "frozen": config.FROZEN, "data_dir": str(DATA_DIR)}
+        return {"name": APP_NAME, "version": __version__, "frozen": config.FROZEN, "data_dir": str(DATA_DIR),
+                "platform": sys.platform}
 
     # ------------------------------------------------------------ cập nhật (theo tag phiên bản trên GitHub)
     def check_update(self) -> dict:

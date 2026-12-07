@@ -134,3 +134,4 @@
 [data-skin="cyberpunk"] .ow-today { color: #05d9e8; }
 [data-skin="cyberpunk"] .ow-working { color: #ff2a6d; }
 @media (prefers-reduced-motion: reduce) { [data-skin="cyberpunk"] .ow-sign { animation: none; } }
+html.lite[data-skin="cyberpunk"] .ow-sign { animation: none; }  /* Linux: xem html.lite trong style.css */

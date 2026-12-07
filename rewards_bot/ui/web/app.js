@@ -84,6 +84,9 @@ window.addEventListener("pywebviewready", async () => {
   const b = await api().bootstrap();
   Object.assign(S, b, { running: new Set(b.running) });
   $$(".src-only").forEach((e) => (e.hidden = !!S.app?.frozen));  // bản exe: ẩn hướng dẫn dành cho người chạy từ mã nguồn
+  // Linux (WebKitGTK): mỗi khung hình animation thường được vẽ lại bằng CPU, nên tắt animation lặp vô hạn
+  // và giảm FPS văn phòng (xem html.lite trong style.css / cyberpunk.css, office.js)
+  document.documentElement.classList.toggle("lite", S.app?.platform === "linux");
   S.selected = S.profiles[0]?.name ?? null;
   bindStatic();
   window.Office?.init();
@@ -324,9 +327,24 @@ window.onEvents = (batch) => {
     }
   }
   if (S.logs.length > 4000) S.logs = S.logs.slice(-3000);
-  if (dirty) { renderSide(); if (S.page === "dashboard") renderDashboard(); if (S.page === "profiles") renderProfiles(); window.Office?.render(); }
+  if (dirty) renderStatus();
   renderLogBadge();
 };
+// vẽ lại theo trạng thái: tối đa 1 lần/giây. Bot chạy gửi sự kiện 4 lần/giây, dựng lại cả trang mỗi lần như thế
+// làm WebKitGTK (Linux) ngốn CPU; lần đầu sau một quãng nghỉ vẫn vẽ ngay, các lần dồn dập gộp vào lần vẽ sau
+const renderStatus = (() => {
+  const GAP_MS = 1000;
+  let last = -GAP_MS, timer = 0;
+  const run = () => {
+    timer = 0; last = performance.now();
+    renderSide(); if (S.page === "dashboard") renderDashboard(); if (S.page === "profiles") renderProfiles(); window.Office?.render();
+  };
+  return () => {
+    if (timer) return;
+    const wait = GAP_MS - (performance.now() - last);
+    if (wait <= 0) run(); else timer = setTimeout(run, wait);
+  };
+})();
 
 function toast(msg) {
   const t = $("#toast"); t.textContent = msg; t.hidden = false;
