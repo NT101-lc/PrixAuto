@@ -1082,6 +1082,54 @@ def test_start_jitter():
     assert slept == [600, 3600]
 
 
+def test_cli_task_flags_override_settings_for_one_run():
+    from rewards_bot import cli
+    from rewards_bot.core.schema import TASKS
+    base = {"headless": False, **{k: False for k in TASKS.values()}, "do_pc": True, "do_browse": True}
+    assert cli.apply_flags(dict(base)) == base  # không cờ: giữ nguyên Cài đặt
+    every = cli.apply_flags(dict(base), headless=True, all_tasks=True, skip=["browse"])
+    assert every["headless"] and not every["do_browse"]
+    assert all(every[k] for n, k in TASKS.items() if n != "browse")  # --all --skip browse: mọi việc trừ lướt web
+    only = cli.apply_flags(dict(base), only=["mobile", "checkin"])
+    assert [n for n, k in TASKS.items() if only[k]] == ["mobile", "checkin"]  # --only tắt cả việc đang bật khác
+    assert cli.parse_tasks(" PC, mobile ") == ["pc", "mobile"]
+    for bad in ("pc,foo", "", ","):
+        with pytest.raises(ValueError):
+            cli.parse_tasks(bad)
+
+
+def test_cli_parse_setting():
+    from rewards_bot.core.schema import parse_setting
+    assert parse_setting("do_browse=off") == ("do_browse", False)
+    assert parse_setting("browse=ON") == ("do_browse", True)  # tên ngắn của việc
+    assert parse_setting("max_parallel = 2") == ("max_parallel", 2)
+    assert parse_setting("theme=dark") == ("theme", "dark")
+    assert parse_setting("telegram_chat_id=") == ("telegram_chat_id", "")
+    for bad in ("max_parallel=99", "max_parallel=abc", "do_pc=maybe", "theme=pink", "nope=1", "max_parallel", "=1"):
+        with pytest.raises(ValueError):
+            parse_setting(bad)
+
+
+def test_cli_set_and_show_settings(tmp_path, monkeypatch):
+    import json
+    from rewards_bot import cli
+    from rewards_bot.core import config
+    monkeypatch.setattr(config, "SETTINGS_FILE", tmp_path / "settings.json")
+    out = []
+    s = cli.set_settings(["browse=on", "search_delay_min=30", "max_parallel=2"], out=out.append)
+    saved = json.loads((tmp_path / "settings.json").read_text(encoding="utf-8"))
+    assert saved["do_browse"] is True and saved["max_parallel"] == 2
+    assert saved["search_delay_max"] == 30  # max không nhỏ hơn min, giống giao diện
+    assert out == ["Đã lưu do_browse = on", "Đã lưu search_delay_min = 30", "Đã lưu max_parallel = 2"]
+    with pytest.raises(ValueError):  # một giá trị sai thì không lưu gì
+        cli.set_settings(["max_parallel=3", "do_pc=maybe"], out=out.append)
+    assert json.loads((tmp_path / "settings.json").read_text(encoding="utf-8"))["max_parallel"] == 2
+    lines = []
+    cli.show_settings(s, out=lines.append)
+    text = "\n".join(lines)
+    assert "  browse   on   (do_browse)" in text and "max_parallel" in text and "risk_ack" not in text
+
+
 def test_stop_closes_stuck_browser_after_grace():
     bot, logs = make_bot()
     bot.STOP_GRACE = 0.1

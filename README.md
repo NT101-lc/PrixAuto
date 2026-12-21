@@ -163,6 +163,13 @@ python -m rewards_bot
 | `--check` | Kiểm tra, không search |
 | `--checkin` | Chỉ check-in app điện thoại |
 | `--now` | Chạy ngay, không chờ ngẫu nhiên |
+| `--run-all --all` | Làm mọi việc, bỏ qua công tắc trong Cài đặt |
+| `--run-all --only pc,mobile` | Chỉ làm các việc này |
+| `--run-all --skip browse` | Bỏ các việc này (dùng chung được với `--all`) |
+| `--settings` | Xem cài đặt và tên các việc |
+| `--set browse=off --set max_parallel=2` | Sửa và lưu cài đặt, không cần mở app |
+
+Tên việc: `daily` `quests` `pc` `mobile` `visual` `checkin` `read` `browse`. `--all` / `--only` / `--skip` chỉ áp dụng cho lần chạy đó, muốn đổi hẳn thì dùng `--set`.
 
 Linux: cần Edge/Chrome/Chromium, chạy `./scripts/run.sh`. Giao diện cần GTK (`python3-gi gir1.2-webkit2-4.1`) hoặc Qt.
 </details>

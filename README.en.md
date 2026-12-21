@@ -163,6 +163,13 @@ python -m rewards_bot
 | `--check` | Check only, no searches |
 | `--checkin` | Phone app check-in only |
 | `--now` | Start right away, no random delay |
+| `--run-all --all` | Do every task, ignoring the switches in Settings |
+| `--run-all --only pc,mobile` | Do only these tasks |
+| `--run-all --skip browse` | Leave out these tasks (works with `--all`) |
+| `--settings` | Show settings and task names |
+| `--set browse=off --set max_parallel=2` | Change and save settings without opening the app |
+
+Task names: `daily` `quests` `pc` `mobile` `visual` `checkin` `read` `browse`. `--all` / `--only` / `--skip` apply to that run only; use `--set` to change them for good.
 
 Linux: needs Edge/Chrome/Chromium, run `./scripts/run.sh`. The UI needs GTK (`python3-gi gir1.2-webkit2-4.1`) or Qt.
 </details>

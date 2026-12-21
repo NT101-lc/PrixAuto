@@ -8,7 +8,6 @@ import base64
 import json
 import os
 import queue
-import re
 import subprocess
 import sys
 import threading
@@ -23,36 +22,12 @@ from ..core import config
 from ..core.config import (DATA_DIR, DASHBOARD_FILE, HISTORY_FILE, POINTS_HISTORY_FILE, load_settings, new_profile_dir,
                            read_json, save_settings, write_json)
 from ..core.runner import Runner
+from ..core.schema import EVERYTHING, SETTING_KEYS, SETTING_SCHEMA  # noqa: F401 (test dùng W.SETTING_SCHEMA)
+from ..core.schema import clean_setting as _clean_setting
 from ..search.bank import QueryBank
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
-# Kiểu và khoảng hợp lệ của từng cài đặt: mọi giá trị từ giao diện đều được kiểm tra trước khi lưu
-SETTING_SCHEMA = {
-    "search_delay_min": (int, 1, 600), "search_delay_max": (int, 1, 600), "extra_searches": (int, 0, 20),
-    "max_parallel": (int, 1, 10), "history_days": (int, 0, 365),
-    "browse_minutes": (int, 1, 240),
-    "search_browse": (bool,), "search_click_pct": (int, 0, 100),
-    "search_typing": (bool,), "start_jitter_max": (int, 0, 120),
-    "stall_after": (int, 3, 30), "visual_max_tries": (int, 1, 10), "log_keep_days": (int, 1, 90),
-    "headless": (bool,), "do_quests": (bool,), "do_pc": (bool,), "do_mobile": (bool,), "do_visual": (bool,),
-    "do_checkin": (bool,), "do_read_earn": (bool,),
-    "do_browse": (bool,), "bypass_proxy": (bool,), "fun_mode": (bool,),
-    "browse_auto_stop": (bool,), "do_quest_tasks": (bool,), "custom_searches": (bool,),
-    "pc_searches": (int, 0, 50), "mobile_searches": (int, 0, 50),
-    "browser_channel": (str, ("msedge", "chrome", "")),
-    "theme": (str, ("system", "light", "dark", "cyberpunk")),
-    "language": (str, ("vi", "en")),
-    "onboarded": (bool,), "check_updates": (bool,),
-    "auto_refresh_open": (bool,), "auto_refresh_after_run": (bool,),
-    "notify_mode": (str, notify.MODES),
-    "telegram_chat_id": (str, re.compile(r"(-?\d{1,20}|@[A-Za-z0-9_]{5,32})?")),
-    "risk_ack": (str, re.compile(r"(\d{1,4}\.\d{1,4}\.\d{1,4})?")),  # số phiên bản lúc đồng ý, hoặc rỗng
-}
-SETTING_KEYS = tuple(SETTING_SCHEMA)
 ACTIONS = {"run", "refresh", "login", "check", "checkin", "everything"}
-# "Làm tất cả": chạy như "run" nhưng bật mọi việc, bỏ qua các công tắc (không đổi cài đặt đã lưu)
-EVERYTHING = {"do_quests": True, "do_quest_tasks": True, "do_visual": True, "do_checkin": True, "do_read_earn": True, "do_pc": True, "do_mobile": True,
-              "do_browse": True}
 AVATAR_MAX_BYTES = 300 * 1024
 # ảnh đại diện: chỉ nhận PNG / JPEG / WebP (kiểm tra cả byte đầu file, không tin phần khai báo)
 AVATAR_TYPES = {"image/png": (b"\x89PNG\r\n\x1a\n", "png"), "image/jpeg": (b"\xff\xd8\xff", "jpg"),
@@ -61,29 +36,6 @@ NAME_MAX = 40
 GOAL_TITLE_MAX = 60
 GOAL_POINTS_MAX = 10_000_000
 BAD_NAME_CHARS = set('\\/:*?"<>|')  # ký tự không hợp lệ trong tên thư mục Windows
-
-
-def _clean_setting(key, value):
-    """Trả về giá trị đã kiểm tra, hoặc raise ValueError."""
-    kind, *rule = SETTING_SCHEMA[key]
-    if kind is bool:
-        if not isinstance(value, bool):
-            raise ValueError(f"{key} phải là bật/tắt")
-        return value
-    if kind is int:
-        if isinstance(value, bool) or not isinstance(value, (int, float)) or int(value) != value:
-            raise ValueError(f"{key} phải là số nguyên")
-        lo, hi = rule
-        if not lo <= value <= hi:
-            raise ValueError(f"{key} phải trong khoảng {lo}-{hi}")
-        return int(value)
-    if isinstance(rule[0], re.Pattern):
-        if not isinstance(value, str) or not rule[0].fullmatch(value):
-            raise ValueError(f"{key} không hợp lệ")
-        return value
-    if value not in rule[0]:
-        raise ValueError(f"{key} không hợp lệ")
-    return value
 
 
 def _missing(tasks: list) -> list:
